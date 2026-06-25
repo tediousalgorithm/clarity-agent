@@ -1,0 +1,2 @@
+Hello from ClarityAgent!
+This file was created through the safe workspace tool.

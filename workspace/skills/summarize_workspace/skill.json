@@ -1,0 +1,10 @@
+{
+  "name": "summarize_workspace",
+  "description": "Inspect files in the safe workspace and generate a project summary.",
+  "permissions": [
+    "list_files",
+    "read_file"
+  ],
+  "risk": "low",
+  "entry": "builtin:summarize_workspace"
+}

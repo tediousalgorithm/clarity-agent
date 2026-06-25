@@ -1,0 +1,9 @@
+{
+  "name": "workspace_tree",
+  "description": "List files in the safe workspace as a compact tree. This simulates an external MCP-style tool.",
+  "permissions": [
+    "list_files"
+  ],
+  "risk": "low",
+  "command": "/root/miniconda3/envs/trippilot/bin/python run.py"
+}

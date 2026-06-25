@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# runtime data
+workspace/data/*.db
+workspace/data/*.sqlite3
+workspace/logs/*.jsonl
+workspace/logs/*.log
+__pycache__/
+*.py[cod]
+
+# local reports
+reports/
+*.tmp
+
+workspace/data/*.json
+workspace/data/*.db
+workspace/data/*.sqlite
+workspace/logs/*.jsonl
+workspace/logs/*.log
+

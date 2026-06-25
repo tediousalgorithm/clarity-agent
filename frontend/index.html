@@ -1,0 +1,115 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ClarityAgent｜透明可控智能体工作台</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --card:#121a33; --muted:#8ea0c8; --text:#edf2ff; --cyan:#55e6ff; --violet:#a78bfa; --green:#7ce38b; --yellow:#ffd166; --red:#ff6b6b; }
+    * { box-sizing: border-box; } body { margin:0; font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif; background: radial-gradient(circle at top left,#1d2a52,var(--bg) 45%); color:var(--text); }
+    header { padding:24px 32px; border-bottom:1px solid rgba(255,255,255,.08); display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0; font-size:28px; letter-spacing:.3px; } .tagline { color:var(--muted); margin-top:6px; }
+    main { display:grid; grid-template-columns: 1.15fr 1fr; gap:18px; padding:20px 32px 32px; }
+    section { background:rgba(18,26,51,.86); border:1px solid rgba(255,255,255,.09); border-radius:18px; padding:18px; box-shadow:0 20px 60px rgba(0,0,0,.25); }
+    h2 { margin:0 0 14px; font-size:17px; color:#fff; } textarea { width:100%; min-height:94px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:#0d1428; color:var(--text); padding:14px; font-size:15px; resize:vertical; }
+    button { border:0; border-radius:999px; padding:10px 16px; margin:8px 8px 0 0; cursor:pointer; color:#08101f; background:linear-gradient(135deg,var(--cyan),var(--violet)); font-weight:700; }
+    button.secondary { background:#263250; color:var(--text); } button.danger { background:var(--red); color:#fff; } button.ok { background:var(--green); color:#08101f; }
+    .answer { white-space:pre-wrap; color:#dbe7ff; background:#0d1428; border-radius:14px; padding:14px; min-height:80px; margin-top:12px; }
+    .event, .memory, .approval, .session { border-left:3px solid var(--cyan); padding:12px; margin:10px 0; background:rgba(255,255,255,.04); border-radius:12px; }
+    .event.high, .approval.high { border-left-color:var(--red); } .event.medium { border-left-color:var(--yellow); } .event.low { border-left-color:var(--green); }
+    .meta { color:var(--muted); font-size:12px; margin-bottom:6px; } pre { white-space:pre-wrap; word-break:break-word; color:#d7e3ff; font-size:13px; }
+    .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#223052; color:var(--muted); font-size:12px; margin-left:8px; }
+    .full { grid-column:1 / -1; }
+    .hint { color:var(--muted); font-size:13px; line-height:1.7; margin-top:10px; }
+  </style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>ClarityAgent</h1>
+    <div class="tagline">透明可控的本地执行型智能体工作台 · 会干活、不乱来、看得清</div>
+  </div>
+  <div id="health" class="tagline">正在检查服务状态...</div>
+</header>
+<main>
+  <section>
+    <h2>智能体对话工作区</h2>
+    <textarea id="message" placeholder="可以试试：看看工作区有哪些文件 / 读取 README.md / 写一个文件 / 记住：我喜欢可观测 Agent 项目 / 运行 ls -la / 总结工作区"></textarea>
+    <div>
+      <button onclick="sendMessage()">发送任务并生成 Trace</button>
+      <button class="secondary" onclick="refreshAll()">刷新状态</button>
+      <button class="secondary" onclick="loadSummary(true)">生成会话摘要</button><button class="secondary" onclick="exportReport()">导出本次审计报告</button>
+    </div>
+    <div class="hint">说明：现在支持中文和英文 demo 指令；高风险命令会进入审批队列，所有动作都会写入 Trace 时间线。</div>
+    <div id="answer" class="answer">等待输入任务...</div><div id="summary" class="answer" style="margin-top:10px; min-height:48px;">会话摘要会显示在这里...</div>
+  </section>
+
+  <section>
+    <h2>会话列表</h2>
+    <div class="hint">点击任意会话，可以回放该会话的完整行为链路。</div>
+    <div id="sessions"></div>
+  </section>
+
+  <section class="full">
+    <h2>Trace 时间线：智能体行为过程</h2>
+    <div class="hint">这里记录用户输入、Agent 计划、工具调用、技能调用、审批决策和最终回答。</div>
+    <div id="trace"></div>
+  </section>
+
+  <section>
+    <h2>技能运行时</h2>
+    <div class="hint">技能带有权限声明和风险等级，运行过程会进入 Trace 时间线。</div>
+    <div id="skills"></div>
+  </section>
+
+  <section>
+    <h2>外部工具 / MCP 接入</h2>
+    <div class="hint">外部工具通过 tool.json 声明命令、权限和风险等级，运行结果进入 Trace。</div>
+    <div id="externalTools"></div>
+  </section>
+
+  <section>
+    <h2>记忆面板</h2>
+    <div class="hint">长期记忆可查看、可新增、可启用/禁用，并关联来源会话。</div>
+    <div style="display:flex; gap:8px;">
+      <textarea id="memoryInput" placeholder="手动新增一条长期记忆" style="min-height:48px"></textarea>
+      <button onclick="addMemory()">新增记忆</button>
+    </div>
+    <div id="memories"></div>
+  </section>
+
+  <section>
+    <h2>审批队列</h2>
+    <div class="hint">高风险操作不会直接执行，需要用户批准或拒绝。</div>
+    <div id="approvals"></div>
+  </section>
+</main>
+<script>
+let currentSession = null;
+const eventNames = {
+  user_message: '用户输入', agent_plan: 'Agent 计划', tool_call: '工具调用', tool_result: '工具结果',
+  assistant_message: '最终回答', approval: '等待审批', approval_decision: '审批决策', skill_call: '技能调用', skill_result: '技能结果'
+};
+const riskNames = {low:'低风险', medium:'中风险', high:'高风险', blocked:'已拦截', running:'运行中', pending:'待审批', success:'成功', approved:'已批准', rejected:'已拒绝'};
+async function api(path, opts={}) { const r = await fetch(path, {headers:{'Content-Type':'application/json'}, ...opts}); if(!r.ok) throw new Error(await r.text()); return r.json(); }
+async function checkHealth(){ const h=await api('/api/health'); document.getElementById('health').textContent = '服务正常 · ' + h.name; }
+async function sendMessage(){ const message=document.getElementById('message').value.trim(); if(!message) return; const res=await api('/api/chat',{method:'POST',body:JSON.stringify({message, session_id: currentSession})}); currentSession=res.session_id; document.getElementById('answer').textContent=res.answer; await refreshAll(); }
+async function loadSessions(){ const data=await api('/api/sessions'); const box=document.getElementById('sessions'); box.innerHTML=data.map(s=>`<div class="session" onclick="currentSession='${s.id}'; loadTrace();"><b>${s.title}</b><span class="pill">${s.id}</span><div class="meta">创建时间：${s.created_at}</div></div>`).join('') || '<div class="meta">暂无会话</div>'; if(!currentSession && data[0]) currentSession=data[0].id; }
+async function loadTrace(){ const box=document.getElementById('trace'); if(!currentSession){ box.innerHTML='<div class="meta">暂无 Trace</div>'; return; } const data=await api(`/api/sessions/${currentSession}/trace`); box.innerHTML=data.map(e=>`<div class="event ${e.risk_level || 'low'}"><div class="meta">${e.created_at} · ${eventNames[e.event_type]||e.event_type} · ${riskNames[e.status]||e.status}<span class="pill">${riskNames[e.risk_level]||e.risk_level}</span></div><b>${e.title}</b><pre>${e.content || ''}</pre>${e.tool_name?`<pre>工具：${e.tool_name}\n参数：${JSON.stringify(e.tool_args,null,2)}\n结果：${e.tool_result||''}</pre>`:''}</div>`).join('') || '<div class="meta">暂无 Trace</div>'; }
+async function loadSkills(){ const data=await api('/api/skills'); document.getElementById('skills').innerHTML=data.map(s=>`<div class="memory"><div class="meta">风险等级：${riskNames[s.risk]||s.risk} · 权限：${(s.permissions||[]).join(', ')}</div><b>${s.name}</b><pre>${s.description}</pre><button onclick="runSkill('${s.name}')">运行技能</button></div>`).join('') || '<div class="meta">暂无技能</div>'; }
+async function loadExternalTools(){ const data=await api('/api/external-tools'); document.getElementById('externalTools').innerHTML=data.map(t=>`<div class="memory"><div class="meta">风险等级：${riskNames[t.risk]||t.risk} · 权限：${(t.permissions||[]).join(', ')}</div><b>${t.name}</b><pre>${t.description}</pre><button onclick="runExternalTool('${t.name}')">运行外部工具</button></div>`).join('') || '<div class="meta">暂无外部工具</div>'; }
+async function runExternalTool(name){ const res=await api(`/api/external-tools/${name}/run`,{method:'POST',body:JSON.stringify({session_id: currentSession, args:{}})}); currentSession=res.session_id; document.getElementById('answer').textContent=res.result; await refreshAll(); }
+async function runSkill(name){ const res=await api(`/api/skills/${name}/run`,{method:'POST',body:JSON.stringify({session_id: currentSession, args:{}})}); currentSession=res.session_id; document.getElementById('answer').textContent=res.result; await refreshAll(); }
+
+async function loadSummary(force=false){ if(!currentSession){ alert('请先选择或创建一个会话'); return; } const res=await api(`/api/sessions/${currentSession}/summary${force?'?force=true':''}`); document.getElementById('summary').textContent='会话摘要：\n'+res.summary; }
+async function exportReport(){ if(!currentSession){ alert('请先选择或创建一个会话'); return; } const res=await api(`/api/sessions/${currentSession}/report`); const blob=new Blob([res.markdown],{type:'text/markdown;charset=utf-8'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download=`clarity-session-${currentSession}.md`; a.click(); URL.revokeObjectURL(url); }
+async function loadMemories(){ const data=await api('/api/memories'); document.getElementById('memories').innerHTML=data.map(m=>`<div class="memory"><div class="meta">${m.created_at} · 来源：${m.source_session_id||'手动新增'} · ${m.enabled?'已启用':'已禁用'}</div>${m.content}<br/><button class="secondary" onclick="toggleMemory('${m.id}')">${m.enabled?'禁用':'启用'}</button></div>`).join('') || '<div class="meta">暂无记忆</div>'; }
+async function addMemory(){ const content=document.getElementById('memoryInput').value.trim(); if(!content) return; await api('/api/memories',{method:'POST',body:JSON.stringify({content, source_session_id: currentSession})}); document.getElementById('memoryInput').value=''; await loadMemories(); }
+async function toggleMemory(id){ await api(`/api/memories/${id}/toggle`,{method:'PATCH'}); await loadMemories(); }
+async function loadApprovals(){ const data=await api('/api/approvals'); document.getElementById('approvals').innerHTML=data.map(a=>`<div class="approval ${a.risk_level}"><div class="meta">${a.created_at} · ${riskNames[a.status]||a.status}<span class="pill">${riskNames[a.risk_level]||a.risk_level}</span></div><b>${a.tool_name}</b><pre>${JSON.stringify(a.tool_args,null,2)}</pre><div>${a.reason}</div>${a.status==='pending'?`<button class="ok" onclick="decide('${a.id}',true)">批准执行</button><button class="danger" onclick="decide('${a.id}',false)">拒绝</button>`:`<pre>${a.result||''}</pre>`}</div>`).join('') || '<div class="meta">暂无待审批操作</div>'; }
+async function decide(id, approved){ const res=await api(`/api/approvals/${id}/decision`,{method:'POST',body:JSON.stringify({approved})}); document.getElementById('answer').textContent=res.result; await refreshAll(); }
+async function refreshAll(){ await loadSessions(); await loadTrace(); await loadSkills(); await loadExternalTools(); await loadMemories(); await loadApprovals(); }
+checkHealth().then(refreshAll);
+</script>
+</body>
+</html>
